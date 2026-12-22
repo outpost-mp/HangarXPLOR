@@ -51,87 +51,95 @@ HangarXPLOR.Initialize = function()
     url: '/ship-matrix/index', 
     method: 'GET', 
     dataType: 'json', 
-    success: (response) => { 
-      
-      var customShips = $.extend({}, HangarXPLOR._ships);
-      
-      HangarXPLOR._shipMatrix = response.data
-        .map((ship) => {
-          var rsiShip = {
-            name: ship.name
-              .replace(/^Aegis /i, '')
-              .replace(/^Anvil /i, '')
-              .replace(/^Aopoa /i, '')
-              .replace(/^Argo /i, '')
-              .replace(/^Banu /i, '')
-              .replace(/^CNOU /i, '')
-              .replace(/^Drake /i, '')
-              .replace(/^Esperia /i, '')
-              .replace(/^Greycat /i, '')
-              .replace(/^Kruger /i, '')
-              .replace(/^MISC /i, '')
-              .replace(/^Origin /i, '')
-              .replace(/^RSI /i, '')
-              .replace(/^Tumbril /i, '')
-              .replace(/^Vanduul /i, '')
-              .replace(/^Xi'an /i, '')
-              .trim(),
-            thumbnail: ship.media[0].images.heap_infobox,
-            url: ship.url,
-            focus: ship.focus,
-          };
-          
-          // Overrides may be keyed by the stripped name or by the raw matrix name (e.g. 'Argo Mole Talus Edition')
-          var customShip = HangarXPLOR._ships[rsiShip.name] || HangarXPLOR._ships[ship.name.trim()];
+    // The matrix only improves names and images, so load the hangar without it rather than not at all
+    error: () => {
+      HangarXPLOR.Log('Error loading the ship matrix');
+      HangarXPLOR.LoadHangar([]);
+    },
+    success: (response) => { HangarXPLOR.LoadHangar(response.data || []); }
+  });
+}
 
-          delete customShips[rsiShip.name];
-          delete customShips[ship.name.trim()];
+// Build the ship and component matrices, then load the hangar from the cache or from RSI
+HangarXPLOR.LoadHangar = function(ships)
+{
+  var customShips = $.extend({}, HangarXPLOR._ships);
+  
+  HangarXPLOR._shipMatrix = ships
+    .map((ship) => {
+      var rsiShip = {
+        name: ship.name
+          .replace(/^Aegis /i, '')
+          .replace(/^Anvil /i, '')
+          .replace(/^Aopoa /i, '')
+          .replace(/^Argo /i, '')
+          .replace(/^Banu /i, '')
+          .replace(/^CNOU /i, '')
+          .replace(/^Drake /i, '')
+          .replace(/^Esperia /i, '')
+          .replace(/^Greycat /i, '')
+          .replace(/^Kruger /i, '')
+          .replace(/^MISC /i, '')
+          .replace(/^Origin /i, '')
+          .replace(/^RSI /i, '')
+          .replace(/^Tumbril /i, '')
+          .replace(/^Vanduul /i, '')
+          .replace(/^Xi'an /i, '')
+          .trim(),
+        thumbnail: ship.media && ship.media[0] && ship.media[0].images ? ship.media[0].images.heap_infobox : undefined,
+        url: ship.url,
+        focus: ship.focus,
+      };
+      
+      // Overrides may be keyed by the stripped name or by the raw matrix name (e.g. 'Argo Mole Talus Edition')
+      var customShip = HangarXPLOR._ships[rsiShip.name] || HangarXPLOR._ships[ship.name.trim()];
 
-          return $.extend({}, rsiShip, customShip);
-        })
+      delete customShips[rsiShip.name];
+      delete customShips[ship.name.trim()];
+
+      return $.extend({}, rsiShip, customShip);
+    })
+  
+    .concat($.map(customShips, (ship, key) => {
+      if (ship.name == undefined) ship.name = key;
+      return ship;
+    }))
+  
+    .sort(HangarXPLOR.ByLongestName);
+  
+  HangarXPLOR._componentMatrix = []
+    .concat($.map(HangarXPLOR._components, (component, key) => {
+      if (component.name == undefined) component.name = key;
+      return component;
+    }))
+    .sort(HangarXPLOR.ByLongestName);
+  
+  HangarXPLOR.LoadSettings(function() {
+    var $lists = $('.list-items');
+    
+    if ($lists.length == 1) {
+      HangarXPLOR.BulkUI();
+      HangarXPLOR.$list = $($lists[0]);
+      HangarXPLOR.$list.addClass('js-inventory');
+      $lists = undefined;
       
-        .concat($.map(customShips, (ship, key) => {
-          if (ship.name == undefined) ship.name = key;
-          return ship;
-        }))
+      HangarXPLOR.UpdateStatus(0);
       
-        .sort(HangarXPLOR.ByLongestName);
-      
-      HangarXPLOR._componentMatrix = []
-        .concat($.map(HangarXPLOR._components, (component, key) => {
-          if (component.name == undefined) component.name = key;
-          return component;
-        }))
-        .sort(HangarXPLOR.ByLongestName);
-      
-      HangarXPLOR.LoadSettings(function() {
-        var $lists = $('.list-items');
+      RSI.Api.Account.pledgeLog((payload) => {
+
+        var today = new Date().toISOString();
+        var safetySalt = '';
+
+        // CIG Released ship naming in March 2021, which requires us to invalidate cache
+        if (today.substr(0, 7) == '2021-03') safetySalt = today.substr(0, 13) + ':';
+
+        HangarXPLOR._activeHash = safetySalt + payload.data.rendered.length + ':' + btoa(payload.data.rendered.substr(39, 20)) + ':' + HangarXPLOR._cacheSalt;
         
-        if ($lists.length == 1) {
-          HangarXPLOR.BulkUI();
-          HangarXPLOR.$list = $($lists[0]);
-          HangarXPLOR.$list.addClass('js-inventory');
-          $lists = undefined;
-          
-          HangarXPLOR.UpdateStatus(0);
-          
-          RSI.Api.Account.pledgeLog((payload) => {
-    
-            var today = new Date().toISOString();
-            var safetySalt = '';
-    
-            // CIG Released ship naming in March 2021, which requires us to invalidate cache
-            if (today.substr(0, 7) == '2021-03') safetySalt = today.substr(0, 13) + ':';
-    
-            HangarXPLOR._activeHash = safetySalt + payload.data.rendered.length + ':' + btoa(payload.data.rendered.substr(39, 20)) + ':' + HangarXPLOR._cacheSalt;
-            
-            HangarXPLOR.LoadCache(HangarXPLOR.LoadPage);
-          });
-          
-        } else {
-          HangarXPLOR.Log('Error locating inventory');
-        }
+        HangarXPLOR.LoadCache(HangarXPLOR.LoadPage);
       });
+      
+    } else {
+      HangarXPLOR.Log('Error locating inventory');
     }
   });
 }

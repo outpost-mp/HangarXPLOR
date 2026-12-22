@@ -114,7 +114,8 @@ Declares the `HangarXPLOR` global namespace and its top-level counters:
 | `_initCount` | Guards against double-initialisation |
 
 **`HangarXPLOR.Initialize()`**:
-1. Fetches `/ship-matrix/index` (JSON).
+1. Fetches `/ship-matrix/index` (JSON), then calls `LoadHangar()` for the steps below.
+   If the request fails, the hangar loads with only the local overrides.
 2. For each ship, strips manufacturer prefixes (`"Aegis "`, `"Anvil "`, etc.) to
    produce a clean short name.
 3. Merges with `HangarXPLOR._ships` overrides from `Ships.js`; any override key
