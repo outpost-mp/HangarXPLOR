@@ -102,7 +102,7 @@ HangarXPLOR._exportByName = HangarXPLOR._exportByName || {};
     
     var $target = $(HangarXPLOR._selected.length > 0 ? HangarXPLOR._selected : HangarXPLOR._inventory);
     
-    var buffer = "Manufacturer, Ship, Lti, Warbond, ID, Pledge, Cost, Date\n";
+    var buffer = "Manufacturer,Ship,Lti,Warbond,ID,Pledge,Cost,Date\n";
     buffer = buffer + HangarXPLOR.GetShipList($target).map(function(ship) { return [ csvField(ship.manufacturer_name), csvField(ship.ship_name), ship.lti, ship.warbond, ship.pledge_id, csvField(ship.pledge_name), csvField(ship.pledge_cost), csvField(ship.pledge_date) ].join(',')}).join('\n')
 
     $download.attr('href', 'data:text/csv;charset=utf-8,' + encodeURIComponent(buffer));
