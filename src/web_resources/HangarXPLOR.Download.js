@@ -59,6 +59,7 @@ HangarXPLOR._exportByName = HangarXPLOR._exportByName || {};
         var ship = HangarXPLOR._exportByName[lookup] ? { ...HangarXPLOR._exportByName[lookup] } : {
           unidentified: 'Please report this ship to the plugin developers at https://github.com/dolkensp/HangarXPLOR/issues',
           ship_code: ($('.liner span', $ship).text().trim() + '_' + ship_name).replace(/[^a-z0-9]/gi, '_').replace(/__+/gi, '_'),
+          ship_name: ship_name,
           manufacturer_name: $('.liner', $ship).text().trim().replace(/\(.*\)/, '').trim(),
           lookup: lookup,
         };
@@ -91,14 +92,18 @@ HangarXPLOR._exportByName = HangarXPLOR._exportByName || {};
     $download[0].click();
   }
   
+  // Quote a CSV field, doubling any quotes inside it (nicknames are free text)
+  var csvField = function(value) {
+    return '"' + String(value == undefined ? '' : value).replace(/"/g, '""') + '"';
+  }
+
   HangarXPLOR._callbacks.DownloadCSV = function(e) {
     e.preventDefault();
     
     var $target = $(HangarXPLOR._selected.length > 0 ? HangarXPLOR._selected : HangarXPLOR._inventory);
     
-    // TODO: CSV support will need to be careful of user-entered data...
-    var buffer = "Manufacturer, Ship, Lti, Warbond, ID, Pledge, Cost, Date\n";
-    buffer = buffer + HangarXPLOR.GetShipList($target).map(function(ship) { return [ '"' + ship.manufacturer_name + '"', '"' + ship.ship_name + '"', ship.lti, ship.warbond, ship.pledge_id, '"' + ship.pledge_name + '"', '"' + ship.pledge_cost + '"', '"' + ship.pledge_date + '"' ].join(',')}).join('\n')
+    var buffer = "Manufacturer,Ship,Lti,Warbond,ID,Pledge,Cost,Date\n";
+    buffer = buffer + HangarXPLOR.GetShipList($target).map(function(ship) { return [ csvField(ship.manufacturer_name), csvField(ship.ship_name), ship.lti, ship.warbond, ship.pledge_id, csvField(ship.pledge_name), csvField(ship.pledge_cost), csvField(ship.pledge_date) ].join(',')}).join('\n')
 
     $download.attr('href', 'data:text/csv;charset=utf-8,' + encodeURIComponent(buffer));
     $download.attr('download', 'shiplist.csv');
