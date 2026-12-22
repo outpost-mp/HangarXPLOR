@@ -73,7 +73,7 @@ HangarXPLOR.ParsePledge = function()
 
     pledgeName = pledgeName.replace(/ {2}/gi, " ")
                            .replace(/^add-ons - /i, '')
-                           .replace(/^standalone ship - /i, '')
+                           .replace(/^standalone ships? - /i, '')
                            .replace(/^combo - /i, '')
                            .replace(/^package - /i, '')
                            .replace(/^ship upgrades - /i, '')
