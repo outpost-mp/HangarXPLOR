@@ -562,7 +562,7 @@ elements:
    - Uses the matched ship's `export` name (or `name`) to look up the HTF record
      in `_exportByName`.
    - If no match is found, logs an `unidentified` flag in the output and generates
-     a best-effort `ship_code` so the export is still usable.
+     a best-effort `ship_code` (keeping the hangar's ship name) so the export is still usable.
    - Attaches pledge metadata (LTI, Warbond, pledge ID, cost, date) to the record.
 3. Returns the array sorted by manufacturer then ship name.
 
@@ -571,7 +571,7 @@ triggers a browser download as `shiplist.json`.
 
 **`DownloadCSV`** — builds a CSV string with columns
 `Manufacturer, Ship, Lti, Warbond, ID, Pledge, Cost, Date` and triggers a download
-as `shiplist.csv`.
+as `shiplist.csv`. Text fields are quoted, with quotes inside them doubled.
 
 ---
 
