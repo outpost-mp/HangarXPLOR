@@ -18,7 +18,8 @@ HangarXPLOR.Render = function()
   sortBy = '.' + sortBy;
   searchBy = '.' + searchBy;
 
-  var buffer = HangarXPLOR._inventory;
+  // Work on a copy: with no filters active the inventory itself would be sorted, and the empty-list message added to it
+  var buffer = HangarXPLOR._inventory.slice();
 
   $(filterBy).each(function() { buffer = HangarXPLOR.Filter(buffer, $(this).val()); });
   $(searchBy).each(function() { buffer = HangarXPLOR.Search(buffer, $(this).val()); });
